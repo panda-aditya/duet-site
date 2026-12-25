@@ -4,7 +4,7 @@ const { chromium } = createRequire(process.env.PW + "/x.js")("playwright"); cons
 const type = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json" };
 const srv = http.createServer((q, r) => { const f = path.join(root, q.url === "/" ? "index.html" : q.url.split("?")[0]); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { "content-type": type[path.extname(f)] ?? "text/plain" }); r.end(e ? "" : d); }); }).listen(0);
 const url = process.argv[2] ?? `http://localhost:${srv.address().port}/`, bad = []; const ok = (n, c, x = "") => { if (!c) bad.push(n); console.log(c ? "ok  " : "FAIL", n, x); };
-const br = await chromium.launch({ args: ["--use-angle=d3d11", "--ignore-gpu-blocklist", "--enable-gpu"] });
+const br = await chromium.launch({ args: ["--use-angle=d3d11", "--ignore-gpu-blocklist", "--enable-gpu", ...(process.env.QA_RESOLVE ? [`--host-resolver-rules=MAP duet.adityapanda.dev ${process.env.QA_RESOLVE}`] : [])] });
 const size = async ([name, w, h, touch]) => {
   const c = await br.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch && w < 1000, deviceScaleFactor: touch ? 2 : 1 }), p = await c.newPage(), errs = [];
   p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => { if (m.type() === "error" || /not available/.test(m.text())) errs.push(m.text()); });
