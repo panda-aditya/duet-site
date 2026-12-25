@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duet · Aditya Panda</title>
+<meta name="description" content="An interactive report on Duet, a chip design that speaks UART, SPI, I2C, USB and more from small programs. Unplug a device in the middle of a message and watch the chip finish it: the real Verilog runs in your browser.">
+<link rel="canonical" href="https://duet.adityapanda.dev/">
+<meta name="theme-color" content="#0b0c0b">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-icon.png">
+<meta property="og:type" content="website"><meta property="og:url" content="https://duet.adityapanda.dev/"><meta property="og:title" content="Duet · Aditya Panda">
+<meta property="og:description" content="An interactive report on Duet, a chip design that speaks UART, SPI, I2C, USB and more from small programs. Unplug a device in the middle of a message and watch the chip finish it: the real Verilog runs in your browser.">
+<meta property="og:image" content="https://duet.adityapanda.dev/card.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="modulepreload" href="app.js"><link rel="modulepreload" href="duet.js"><link rel="modulepreload" href="report.js"><link rel="modulepreload" href="lab.js"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header class="top">
+  <div class="bar">
+    <div class="who"><a href="https://adityapanda.dev" aria-label="Aditya Panda, home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><b>Aditya Panda</b></a><span class="mono mute">/ Duet</span></div>
+    <nav aria-label="Sections" class="pills"><a href="#plug">Simulation</a><a href="#what">What it is</a><a href="#program">One program</a><a href="#understudy">Understudy</a><a href="#chip">The chip</a><a href="#speaks">Protocols</a><a href="#evidence">Evidence</a><a href="#limits">Limits</a></nav>
+    <a class="mono src" href="https://github.com/panda-aditya/duet">Source ↗</a>
+  </div>
+</header>
+<main>
+<section class="hero" aria-labelledby="h">
+  <h1 id="h"><span>Unplug the device.</span> <span>The conversation goes on<b>.</b></span></h1>
+  <div>
+    <p>Duet is a chip design that speaks the languages other chips use on their wires: UART, SPI, I2C, USB and more. None of them is built in. Each is a small program, so the chip can learn a new one after it is made.</p>
+    <p>It can also listen in on a device, and when that device dies in the middle of a message, finish the message in its place. None of the 150 other entries whose READMEs were searched describes that.</p>
+    <p class="mute">Designed for Jane Street and Tiny Tapeout's protocol emulator competition. Try it below: it is the chip's own source code, running in your browser.</p>
+    <ul class="chips"><li class="hi">27,404 deaths in two messages, no letter lost</li><li>Simulated, 107 tests</li><li>60 MHz layout</li><li>No silicon yet</li></ul>
+  </div>
+</section>
+
+<section id="plug" class="lab" aria-labelledby="plug-h">
+  <div class="scene"><h2 id="plug-h">Pull the plug</h2><p>A controller, a small computer, talks to a small device over two wires. Duet listens on the same wires as the device's understudy. Start a message, then unplug the device while it speaks.</p></div>
+  <div class="tools">
+    <div class="seg" role="group" aria-label="Message"><button id="rd" aria-pressed="true">Read a sensor</button><button id="wr" aria-pressed="false">Write a display</button></div>
+    <label class="say"><span id="saylab">The sensor says</span><input id="text" maxlength="8" value="21.5 C" autocomplete="off" spellcheck="false" aria-describedby="err"></label>
+    <div class="seg" role="group" aria-label="Understudy"><span class="mono mute">Understudy</span><button id="on" aria-pressed="true">On</button><button id="off" aria-pressed="false">Off</button></div>
+    <div class="seg" role="group" aria-label="Speed"><span class="mono mute">Speed</span><button id="slo" aria-pressed="true">Slowed down</button><button id="rt" aria-pressed="false">Real time</button></div>
+  </div>
+  <p id="err" class="err" role="alert"></p>
+  <div class="field" id="field">
+    <canvas id="pins" aria-hidden="true"></canvas><div id="labels" class="pin-labels" aria-hidden="true"></div>
+    <canvas id="flat" aria-hidden="true" hidden></canvas>
+    <p id="load" class="mono mute">Starting the chip…</p>
+    <ul class="key" aria-label="Who holds the data line at 0"><li class="c">Controller</li><li class="d">Device</li><li class="u">Understudy</li></ul>
+    <p class="hud mono" aria-hidden="true"><span id="read"></span></p>
+  </div>
+  <div class="drive">
+    <button id="go" class="big">Start a message</button>
+    <div class="line"><input id="at" type="range" min="0" max="1000" value="1000" aria-label="Position in the message"><div class="mono mute" id="where"></div></div>
+  </div>
+  <p id="verdict" class="verdict" role="status"></p>
+  <div class="three">
+    <div><h2>Controller</h2><p class="big-text" id="cgot"></p><p class="mute" id="cnote"></p></div>
+    <div><h2>Device</h2><p class="big-text" id="dgot"></p><p class="mute" id="dnote"></p></div>
+    <div><h2>Understudy</h2><p class="big-text" id="ugot"></p><p class="mute" id="unote"></p><code id="uline"></code></div>
+  </div>
+  <h2 class="cap">On the wire</h2>
+  <canvas id="scope" aria-hidden="true"></canvas>
+  <p class="small mute">The chip is the real design: this scene matches Duet's own test bench on every clock. The controller and the device around it are small models. <span id="pace"></span></p>
+  <p class="small mute">It has limits. For a read, the understudy needs a copy of the text from its host, and it can't tell a dead device from one that refuses.</p>
+</section>
+
+<div class="report">
+<aside aria-label="Duet at a glance">
+  <h2 class="cap">At a glance</h2>
+  <dl>
+    <div><dt>What</dt><dd>Protocol emulator chip</dd></div>
+    <div><dt>For</dt><dd>Jane Street and Tiny Tapeout's competition</dd></div>
+    <div><dt>Threads</dt><dd>4, side by side</dd></div>
+    <div><dt>Program memory</dt><dd>1,024 words of 16 bits</dd></div>
+    <div><dt>Clock</dt><dd>60 MHz</dd></div>
+    <div><dt>Process</dt><dd>IHP, 130 nm</dd></div>
+    <div><dt>Size</dt><dd>1.72 by 0.71 mm</dd></div>
+    <div><dt>Programs</dt><dd id="nprog">17</dd></div>
+    <div><dt>Layout</dt><dd>Passes the official checks</dd></div>
+    <div><dt>Real chip</dt><dd class="hot">Not made yet</dd></div>
+  </dl>
+</aside>
+<div class="body">
+
+<section id="what" aria-labelledby="what-h">
+  <h2 id="what-h">What Duet is</h2>
+  <p>The chips inside a thermostat, a keyboard or a car talk to each other over a few wires. Each pair has to agree on a protocol: which wire means what, who may speak, and exactly when. A temperature sensor might use I2C, a memory chip SPI, a keyboard USB.</p>
+  <p>Normally a protocol is a circuit, fixed when the chip is made. A <b>protocol emulator</b> keeps only what they all share, setting wires and reading them at exact moments, and leaves the rest to a program. The competition asks for such a chip, and its real test is a protocol nobody planned for.</p>
+  <div class="blocks" role="img" aria-label="A microcontroller loads programs into Duet and trades bytes with it. Inside Duet, four threads share one program memory. Each has its own pin timing unit and queues. They drive and read up to 16 lines, where the other chips are.">
+    <div class="ext"><b>Microcontroller</b><span>loads programs, trades bytes</span></div>
+    <i aria-hidden="true"></i>
+    <div class="die">
+      <p class="cap">Duet</p>
+      <div class="mem"><b>Program memory</b><span>1,024 words, shared by all four threads</span></div>
+      <div class="ths"><div><b>Thread 0</b><span>queues</span><span class="hot">pin timing</span></div><div><b>Thread 1</b><span>queues</span><span class="hot">pin timing</span></div><div><b>Thread 2</b><span>queues</span><span class="hot">pin timing</span></div><div><b>Thread 3</b><span>queues</span><span class="hot">pin timing</span></div></div>
+    </div>
+    <i aria-hidden="true"></i>
+    <div class="ext"><b>The wires</b><span>up to 16 lines, and the chips on them</span></div>
+  </div>
+  <div class="cards">
+    <div><h3>The protocol is a program</h3><p>UART takes 17 words, SPI 26, USB 38. Load another program and the same pins speak something else.</p></div>
+    <div><h3>Timing is exact to the clock</h3><p>A program says when an edge should happen. A small unit in each thread then makes it happen on that exact clock, one of 60 million a second, whatever the other threads are doing.</p></div>
+    <div><h3>Programs describe conversations</h3><p>A program holds both sides of the exchange. A thread picks a side, or none, and plays its part from the same words.</p></div>
+  </div>
+</section>
+
+<section id="program" aria-labelledby="program-h">
+  <h2 id="program-h">One program, every side</h2>
+  <p>Usually you would write a sender, then a receiver, then an analyser, and hope that they agree. Here three threads of the chip run <b>the same program</b> at the same time. A starts the conversation, B answers, and the monitor only listens. Watch how they walk through the listing together.</p>
+  <div class="panel">
+    <div class="ptop"><div class="seg" role="group" aria-label="Protocol" id="buses"></div><label class="say"><span>A says</span><input id="ltext" maxlength="4" value="Duet" autocomplete="off" spellcheck="false" aria-describedby="lerr"></label></div>
+    <p id="lerr" class="err pad" role="alert"></p>
+    <div class="labgrid">
+      <div class="code"><p class="cap" id="lcap"></p><ol id="listing" tabindex="0" aria-label="Program listing"></ol></div>
+      <div class="wires">
+        <div class="field" id="lfield"><canvas id="lpins" aria-hidden="true"></canvas><div id="llabels" class="pin-labels" aria-hidden="true"></div><canvas id="lflat" aria-hidden="true" hidden></canvas>
+          <ul class="key" aria-label="Who holds the line"><li class="c">A</li><li class="d">B</li><li class="n">Nobody</li></ul><p class="hud mono" aria-hidden="true"><span id="lread"></span></p></div>
+        <div class="drive"><div class="seg"><button id="lgo" aria-pressed="false">Play</button><button id="lstep">Next step</button></div><div class="line"><input id="lat" type="range" min="0" max="1000" value="1000" aria-label="Position in the conversation"></div></div>
+        <div class="heard" role="status"><div><h3><i class="c"></i>A heard</h3><p id="h0"></p></div><div><h3><i class="d"></i>B heard</h3><p id="h1"></p></div><div><h3><i class="u"></i>The monitor heard</h3><p id="h2"></p></div></div>
+      </div>
+    </div>
+  </div>
+  <p class="small mute" id="lnote"></p>
+  <p class="small mute">Other entries in the competition run every side from one program too. What Duet adds is the understudy.</p>
+</section>
+
+<section id="understudy" aria-labelledby="understudy-h">
+  <h2 id="understudy-h">The understudy</h2>
+  <p>A thread that plays the device's part in silence always knows as much as the device: which bit is next, and what it should be. On an I2C bus a line is 0 as soon as anyone pulls it down, so two that pull at once look like one. The understudy says every 0 just after the device does. While the device lives, that changes nothing. If the device dies, the 0 is still there.</p>
+  <div class="panel">
+    <div class="ptop"><span class="cap" id="dcap"></span><div class="seg" role="group" aria-label="Message"><button id="drd" aria-pressed="true">Read</button><button id="dwr" aria-pressed="false">Write</button></div></div>
+    <div class="field" id="dfield"><canvas id="dpins" aria-hidden="true"></canvas><div id="dlabels" class="pin-labels" aria-hidden="true"></div><canvas id="dflat" aria-hidden="true" hidden></canvas>
+      <ul class="key" aria-label="Letters lost"><li class="c">Without the understudy</li><li class="u">With it</li></ul><p class="hud mono" aria-hidden="true"><span id="dread"></span></p></div>
+    <div class="pfoot"><p id="dsum"></p><div class="seg"><button id="dplay">Replay a death above</button></div></div>
+  </div>
+  <div class="cards">
+    <div><h3>For a device on I2C</h3><p>Takes over in the very bit where the device died, in reads and writes. 158 words.</p></div>
+    <div><h3>For a controller on I2C</h3><p>A controller that dies can leave the bus stuck, with the device holding the line. The understudy sends just the clocks that the device still waits for, then ends the message. 117 words.</p></div>
+    <div><h3>For a Modbus device</h3><p>A second, unrelated bus. The device falls silent in the middle of a reply, and the understudy completes it, checksum included. 137 words.</p></div>
+  </div>
+</section>
+
+<section id="chip" aria-labelledby="chip-h">
+  <h2 id="chip-h">Inside the chip</h2>
+  <p>This is the finished layout: 43,384 logic cells and one memory block, placed and wired by open-source tools. Each pin is a square of 20 by 20 micrometres, about a quarter of a hair's width. The taller it is, the fuller that square.</p>
+  <div class="panel">
+    <div class="field tall" id="cfield"><canvas id="cpins" aria-hidden="true"></canvas><div id="clabels" class="pin-labels" aria-hidden="true"></div><canvas id="cflat" aria-hidden="true" hidden></canvas><p class="hud mono" aria-hidden="true"><span id="cread"></span></p></div>
+    <div class="parts" id="parts" role="group" aria-label="Part of the chip to light up"></div>
+  </div>
+  <p class="small mute">The threads stay apart because each was synthesised by itself. When the tools were free to share logic between them, their wires crossed in the middle and the chip couldn't be routed.</p>
+</section>
+
+<section id="speaks" aria-labelledby="speaks-h">
+  <h2 id="speaks-h">What it speaks</h2>
+  <p>Each program was tested against a stand-in for the other side, written in Python from the protocol's specification and sharing no code with the program. Two of them, for LED strips and for DALI lighting, were written after the hardware was frozen, to see whether it could do what nobody planned for. Neither needed a change.</p>
+  <div class="scroll"><table id="ptable"><caption class="sr">Programs, their size and what they were tested against</caption><thead><tr><th scope="col">Protocol</th><th scope="col">Found in</th><th scope="col" class="num">Words</th><th scope="col">Tested with</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section id="evidence" aria-labelledby="evidence-h">
+  <h2 id="evidence-h">How it was checked</h2>
+  <p>A chip can't be patched once it is made, so most of the work went into looking for mistakes. Some checks try many cases. Others are proofs, which cover every case within stated bounds.</p>
+  <dl class="checks">
+    <div><dt>107</dt><dd><b>system tests</b>, each run on two models of the memory. They load real programs and judge the chip only by its pins.<a href="https://github.com/panda-aditya/duet/blob/main/test/test.py"><code>make -C test</code></a></dd></div>
+    <div><dt>265</dt><dd><b>proofs that the parties stay in step.</b> After each of five kinds of step, A, B and the monitor hold the same time, bit and flag, and one that came too late always says so. Simulation covers the other kinds.<a href="https://github.com/panda-aditya/duet/blob/main/formal/cases.sh"><code>formal/cases.sh</code></a></dd></div>
+    <div><dt>1</dt><dd><b>proof that threads can't disturb each other</b>, as long as they keep to their own pins and program words.<a href="https://github.com/panda-aditya/duet/blob/main/formal/isolation.sv"><code>sby -f isolation.sby</code></a></dd></div>
+    <div><dt>32 of 32</dt><dd><b>planted bugs found.</b> The design was broken on purpose in 32 ways, and the proofs and simulations caught every one.<a href="https://github.com/panda-aditya/duet/blob/main/formal/mutants.sh"><code>formal/mutants.sh</code></a></dd></div>
+    <div><dt>37</dt><dd><b>tests repeated on the finished gates</b>, the netlist that would be manufactured.<a href="https://github.com/panda-aditya/duet/blob/main/test/gates.sh"><code>test/gates.sh</code></a></dd></div>
+    <div><dt>10 of 10</dt><dd><b>of Tiny Tapeout's own checks passed</b> by the finished layout.<a href="https://github.com/panda-aditya/duet/actions/runs/51675125234"><code>The official build</code></a></dd></div>
+  </dl>
+  <h3>Is it fast enough?</h3>
+  <p>At 60 MHz every signal has 16.7 nanoseconds to arrive. Chips vary with temperature, voltage and manufacture, so the layout is measured at three extremes. The slowest has 1.19 ns to spare.</p>
+  <div class="scroll"><table><caption class="sr">Timing margins of the finished layout</caption><thead><tr><th scope="col">Conditions</th><th scope="col" class="num">Slowest path, time to spare</th><th scope="col" class="num">Fastest path, time to spare</th></tr></thead><tbody>
+    <tr><th scope="row">Slow chip</th><td class="num hot">1.19 ns</td><td class="num">0.40 ns</td></tr><tr><th scope="row">Typical</th><td class="num">6.8 ns</td><td class="num">0.16 ns</td></tr><tr><th scope="row">Fast chip</th><td class="num">9.8 ns</td><td class="num hot">0.02 ns</td></tr></tbody></table></div>
+  <p class="small mute">The fastest path must not arrive too early. Its margin comes on top of 0.25 ns already set aside for an uneven clock.</p>
+</section>
+
+<section id="limits" aria-labelledby="limits-h">
+  <h2 id="limits-h">Where it stops working</h2>
+  <p>Devices were killed, paused and confused at 9,379 moments with an understudy standing by. This is everything that came of it. <span class="hot">Orange</span> is the share that went wrong, and <span class="fl">bone</span> the share where nothing was lost but the understudy raised a flag.</p>
+  <ol class="sweep" id="sweep"></ol>
+  <h3>Other limits</h3>
+  <ul class="plain">
+    <li><b>No real chip.</b> Everything here is simulation, proof and layout. Nothing has been measured on hardware, not even on an FPGA.</li>
+    <li><b>Dead or refusing?</b> On I2C both look the same, so the understudy suits devices that never refuse.</li>
+    <li><b>Speed.</b> SPI tops out at 10 MHz. Ethernet is out of reach.</li>
+    <li><b>USB at full speed</b> is limited to 8 bytes in a data packet, and hasn't met a real cable.</li>
+    <li><b>The proofs cover single steps.</b> That whole programs stay in step follows from them and from the assembler's checks, but by argument, not by machine.</li>
+  </ul>
+</section>
+</div>
+</div>
+</main>
+<footer><a class="other" href="https://fulcrum.adityapanda.dev"><small>Another project</small><b>Fulcrum</b><i aria-hidden="true">→</i></a><p class="mono mute">Duet by Aditya Panda. <a href="https://github.com/panda-aditya/duet">Source on GitHub</a>, Apache 2.0.</p></footer>
+<script type="module" src="app.js"></script>
+<script type="module" src="report.js"></script>
+</body>
+</html>

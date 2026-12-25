@@ -1,0 +1,32 @@
+name: pages
+# Checks the chip that the page carries, then publishes page/ at https://duet.adityapanda.dev
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: The understudy, and one program for every side, on the browser's build of the chip
+        run: node sim/check.mjs && node sim/lab.mjs
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: page
+  publish:
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

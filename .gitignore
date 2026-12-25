@@ -1,0 +1,6 @@
+sim/gen/
+sim/obj/
+sim/native
+data/deaths.txt
+qa/shots/
+node_modules/
